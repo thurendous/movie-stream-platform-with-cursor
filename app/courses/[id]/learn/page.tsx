@@ -15,25 +15,26 @@ export default function LearnPage() {
   const searchParams = useSearchParams();
   const courseId = params.id as string;
   const videoIdFromUrl = searchParams.get('video');
-  
+
   const [course, setCourse] = useState<Course | null>(null);
   const [currentVideo, setCurrentVideo] = useState<Video | null>(null);
   const [currentChapterId, setCurrentChapterId] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [completedVideos, setCompletedVideos] = useState<Set<string>>(new Set());
 
-  // 根据视频ID查找视频
-  const findVideoById = useCallback((videoId: string, courseData: Course): { chapterId: string; video: Video } | null => {
-    for (const chapter of courseData.chapters) {
-      const video = chapter.videos.find(v => v.id === videoId);
-      if (video) {
-        return { chapterId: chapter.id, video };
+  const findVideoById = useCallback(
+    (videoId: string, courseData: Course): { chapterId: string; video: Video } | null => {
+      for (const chapter of courseData.chapters) {
+        const video = chapter.videos.find(v => v.id === videoId);
+        if (video) {
+          return { chapterId: chapter.id, video };
+        }
       }
-    }
-    return null;
-  }, []);
+      return null;
+    },
+    [],
+  );
 
-  // 获取课程数据
   useEffect(() => {
     async function loadCourse() {
       const courseData = await getCourseById(courseId);
@@ -42,12 +43,10 @@ export default function LearnPage() {
         return;
       }
       setCourse(courseData);
-      
-      // 加载学习进度
+
       const progress = getCourseProgress(courseId);
       setCompletedVideos(progress);
-      
-      // 如果URL中有video参数，尝试加载该视频
+
       if (videoIdFromUrl) {
         const found = findVideoById(videoIdFromUrl, courseData);
         if (found) {
@@ -57,8 +56,7 @@ export default function LearnPage() {
           return;
         }
       }
-      
-      // 否则设置第一个视频为当前视频
+
       if (courseData.chapters.length > 0 && courseData.chapters[0].videos.length > 0) {
         const firstVideo = courseData.chapters[0].videos[0];
         setCurrentVideo(firstVideo);
@@ -69,35 +67,34 @@ export default function LearnPage() {
     loadCourse();
   }, [courseId, router, videoIdFromUrl, findVideoById]);
 
-  // 查找下一个视频
-  const findNextVideo = useCallback((currentVideoId: string): { chapterId: string; video: Video } | null => {
-    if (!course) return null;
+  const findNextVideo = useCallback(
+    (currentVideoId: string): { chapterId: string; video: Video } | null => {
+      if (!course) return null;
 
-    let found = false;
-    for (const chapter of course.chapters) {
-      for (let i = 0; i < chapter.videos.length; i++) {
-        if (found) {
-          return { chapterId: chapter.id, video: chapter.videos[i] };
-        }
-        if (chapter.videos[i].id === currentVideoId) {
-          found = true;
-          // 检查当前章节是否还有下一个视频
-          if (i < chapter.videos.length - 1) {
-            return { chapterId: chapter.id, video: chapter.videos[i + 1] };
+      let found = false;
+      for (const chapter of course.chapters) {
+        for (let i = 0; i < chapter.videos.length; i++) {
+          if (found) {
+            return { chapterId: chapter.id, video: chapter.videos[i] };
+          }
+          if (chapter.videos[i].id === currentVideoId) {
+            found = true;
+            if (i < chapter.videos.length - 1) {
+              return { chapterId: chapter.id, video: chapter.videos[i + 1] };
+            }
           }
         }
       }
-    }
-    return null;
-  }, [course]);
+      return null;
+    },
+    [course],
+  );
 
-  // 获取下一个视频
   const getNextVideo = useCallback((): { chapterId: string; video: Video } | null => {
     if (!currentVideo || !course) return null;
     return findNextVideo(currentVideo.id);
   }, [currentVideo, course, findNextVideo]);
 
-  // 跳转到下一个视频
   const goToNextVideo = useCallback(() => {
     const next = getNextVideo();
     if (next) {
@@ -107,92 +104,96 @@ export default function LearnPage() {
     }
   }, [getNextVideo]);
 
-  // 视频播放结束处理
   const handleVideoEnd = useCallback(() => {
     if (!currentVideo || !course) return;
 
-    // 标记当前视频为已完成
     markVideoCompleted(course.id, currentVideo.id);
-    
-    // 更新本地状态
+
     setCompletedVideos(prev => {
       const updated = new Set(prev);
       updated.add(currentVideo.id);
       return updated;
     });
 
-    // 自动跳转到下一个视频
     goToNextVideo();
   }, [currentVideo, course, goToNextVideo]);
 
-  // 视频准备完成时标记为已观看（可选）
   const handleVideoReady = useCallback(() => {
-    // 可以在这里添加其他逻辑
+    // 预留 hook
   }, []);
 
-  // 选择视频
-  const handleVideoSelect = useCallback((chapterId: string, videoId: string) => {
-    if (!course) return;
+  const handleVideoSelect = useCallback(
+    (chapterId: string, videoId: string) => {
+      if (!course) return;
 
-    for (const chapter of course.chapters) {
-      if (chapter.id === chapterId) {
-        const video = chapter.videos.find(v => v.id === videoId);
-        if (video) {
-          setCurrentVideo(video);
-          setCurrentChapterId(chapterId);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+      for (const chapter of course.chapters) {
+        if (chapter.id === chapterId) {
+          const video = chapter.videos.find(v => v.id === videoId);
+          if (video) {
+            setCurrentVideo(video);
+            setCurrentChapterId(chapterId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          break;
         }
-        break;
       }
-    }
-  }, [course]);
+    },
+    [course],
+  );
 
-  // 计算总视频数
-  const totalVideos = course?.chapters.reduce(
-    (sum, chapter) => sum + chapter.videos.length,
-    0
-  ) || 0;
+  const totalVideos =
+    course?.chapters.reduce((sum, chapter) => sum + chapter.videos.length, 0) ?? 0;
 
   if (loading || !course || !currentVideo) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-gray-600">加载中...</div>
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f6fb]">
+        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-4 text-slate-600 shadow-sm">
+          正在加载课程...
+        </div>
       </div>
     );
   }
 
+  const progressPercentage =
+    totalVideos === 0
+      ? 0
+      : Math.round((completedVideos.size / totalVideos) * 100);
+  const nextVideoData = getNextVideo();
+  const currentChapter =
+    course.chapters.find(chapter => chapter.id === currentChapterId) ?? null;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm sticky top-0 z-10">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
-            <Link
-              href={`/courses/${courseId}`}
-              className="text-blue-600 hover:text-blue-800 transition-colors"
-            >
-              ← 返回课程详情
-            </Link>
-            <h1 className="text-lg font-semibold text-gray-900 truncate max-w-md">
-              {course.title}
-            </h1>
-            <div className="w-20" /> {/* Spacer for centering */}
+    <div className="min-h-screen bg-[#f5f6fb]">
+      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <Link
+            href={`/courses/${courseId}`}
+            className="text-sm font-medium text-slate-600 transition hover:text-slate-900"
+          >
+            ← 返回课程详情
+          </Link>
+          <div className="text-xs uppercase tracking-[0.4em] text-slate-400">
+            LEARNING MODE
           </div>
+          <span className="text-sm text-slate-500">
+            {completedVideos.size}/{totalVideos} 节完成
+          </span>
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Video Player Section */}
-          <div className="flex-1">
-            <div className="bg-white rounded-lg shadow-md overflow-hidden">
-              <div className="p-4 border-b border-gray-200">
-                <h2 className="text-xl font-semibold text-gray-900">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-8 lg:flex-row">
+          <section className="flex-1 space-y-6">
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-200 px-6 py-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.35em] text-slate-500">
+                  {course.title}
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold text-slate-900">
                   {currentVideo.title}
                 </h2>
                 {currentVideo.description && (
-                  <p className="mt-2 text-gray-600 text-sm">
+                  <p className="mt-2 text-sm text-slate-600">
                     {currentVideo.description}
                   </p>
                 )}
@@ -204,16 +205,15 @@ export default function LearnPage() {
                   onReady={handleVideoReady}
                 />
               </div>
-              {/* Next Video Button */}
-              {getNextVideo() && (
-                <div className="p-4 border-t border-gray-200">
+              {nextVideoData && (
+                <div className="border-t border-slate-200 px-6 py-5">
                   <button
                     onClick={goToNextVideo}
-                    className="w-full bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+                    className="flex w-full items-center justify-between rounded-2xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-sky-400"
                   >
-                    <span>下一课</span>
+                    <span>下一课：{nextVideoData.video.title}</span>
                     <svg
-                      className="w-5 h-5"
+                      className="h-5 w-5"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -229,15 +229,43 @@ export default function LearnPage() {
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Chapter List Sidebar */}
-          <div className="lg:w-80">
-            <div className="bg-white rounded-lg shadow-md p-4 sticky top-20">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                课程内容
-              </h3>
-              <div className="max-h-[calc(100vh-200px)] overflow-y-auto">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs text-slate-500">当前章节</p>
+                <p className="mt-2 text-base font-semibold text-slate-900">
+                  {currentChapter?.title ?? '尚未选择'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-slate-500">学习进度</p>
+                  <span className="text-xs text-slate-500">
+                    {completedVideos.size}/{totalVideos} 节
+                  </span>
+                </div>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {progressPercentage}%
+                </p>
+                <div className="mt-3 h-2 rounded-full bg-slate-100">
+                  <div
+                    className="h-2 rounded-full bg-sky-500 transition-all"
+                    style={{ width: `${progressPercentage}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside className="lg:w-[360px]">
+            <div className="sticky top-28 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900">课程内容</h3>
+                <span className="text-xs text-slate-500">
+                  {completedVideos.size}/{totalVideos} 完成
+                </span>
+              </div>
+              <div className="max-h-[calc(100vh-220px)] overflow-y-auto pr-1">
                 <ChapterList
                   chapters={course.chapters}
                   currentVideoId={currentVideo.id}
@@ -247,10 +275,9 @@ export default function LearnPage() {
                 />
               </div>
             </div>
-          </div>
+          </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
-

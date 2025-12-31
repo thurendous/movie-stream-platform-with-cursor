@@ -28,56 +28,63 @@ export default function ChapterList({
   return (
     <div className="space-y-4">
       {chapters.map(chapter => (
-        <div key={chapter.id} className="border-b border-gray-200 pb-4 last:border-b-0">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-semibold text-gray-900">{chapter.title}</h3>
-            <span className="text-sm text-gray-500">
+        <div
+          key={chapter.id}
+          className="rounded-3xl border border-slate-200 bg-white/80 p-5 shadow-sm"
+        >
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h3 className="font-semibold text-slate-900">{chapter.title}</h3>
+              <p className="text-xs text-slate-500">
+                {chapter.videos.length} 节课
+              </p>
+            </div>
+            <span className="text-sm font-medium text-slate-600">
               {formatDuration(getTotalDuration(chapter))}
             </span>
           </div>
-          <ul className="space-y-1">
+          <ul className="space-y-3">
             {chapter.videos.map((video, index) => {
               const isActive = video.id === currentVideoId;
               const isCompleted = completedVideos.has(video.id);
+
+              const stateClasses = isActive
+                ? 'border-sky-200 bg-sky-50 text-slate-900 shadow-lg shadow-sky-100'
+                : isCompleted
+                ? 'border-emerald-100 bg-emerald-50 text-emerald-900'
+                : 'border-slate-100 bg-white text-slate-700 hover:border-slate-200 hover:bg-slate-50';
+
               const content = (
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    {isCompleted && (
-                      <svg
-                        className="w-4 h-4 text-green-600 flex-shrink-0"
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    )}
-                    <span className="truncate">
-                      {index + 1}. {video.title}
-                    </span>
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-1 items-center gap-3 min-w-0">
+                    <div
+                      className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                        isActive
+                          ? 'border-sky-200 bg-white text-slate-900'
+                          : 'border-slate-200 text-slate-500'
+                      }`}
+                    >
+                      {index + 1}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{video.title}</p>
+                      {isCompleted && (
+                        <span className="text-xs text-emerald-600">已完成</span>
+                      )}
+                    </div>
                   </div>
-                  <span className="text-xs text-gray-500 flex-shrink-0">
+                  <span className="text-xs text-slate-500">
                     {formatDuration(video.duration)}
                   </span>
                 </div>
               );
 
-              // 如果有 courseId 且没有 onVideoSelect，使用链接
               if (courseId && !onVideoSelect && interactive) {
                 return (
                   <li key={video.id}>
                     <Link
                       href={`/courses/${courseId}/learn?video=${video.id}`}
-                      className={`block w-full text-left rounded px-3 py-2 text-sm transition-colors ${
-                        isActive
-                          ? 'bg-blue-100 text-blue-700 font-medium'
-                          : isCompleted
-                          ? 'text-gray-600 hover:bg-gray-50'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
+                      className={`block w-full rounded-2xl border px-4 py-3 text-left text-sm transition duration-200 ${stateClasses}`}
                     >
                       {content}
                     </Link>
@@ -85,19 +92,12 @@ export default function ChapterList({
                 );
               }
 
-              // 如果有 onVideoSelect，使用按钮
               if (onVideoSelect && interactive) {
                 return (
                   <li key={video.id}>
                     <button
                       onClick={() => onVideoSelect(chapter.id, video.id)}
-                      className={`w-full text-left rounded px-3 py-2 text-sm transition-colors ${
-                        isActive
-                          ? 'bg-blue-100 text-blue-700 font-medium'
-                          : isCompleted
-                          ? 'text-gray-600 hover:bg-gray-50'
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
+                      className={`w-full rounded-2xl border px-4 py-3 text-left text-sm transition duration-200 ${stateClasses}`}
                     >
                       {content}
                     </button>
@@ -105,17 +105,10 @@ export default function ChapterList({
                 );
               }
 
-              // 只读模式
               return (
                 <li
                   key={video.id}
-                  className={`rounded px-3 py-2 text-sm ${
-                    isActive
-                      ? 'bg-blue-100 text-blue-700 font-medium'
-                      : isCompleted
-                      ? 'text-gray-600'
-                      : 'text-gray-700'
-                  }`}
+                  className={`rounded-2xl border px-4 py-3 text-sm ${stateClasses}`}
                 >
                   {content}
                 </li>
