@@ -1,0 +1,38 @@
+---
+alwaysApply: true
+---
+
+# 项目开发规则
+
+## 实现前必须确认
+
+在开始编码之前，**务必先阅读以下文档**：
+
+1. `docs/` 目录下的所有文档，了解需求、进度与技术信息
+2. `docs/nextjs-best-practices.md`，确保实现符合 Next.js 16（禁用 Cache Components）的最佳实践
+
+## 开发约定
+
+### 1. 目录结构
+- 必须遵守 `docs/directory-heika.md` 中的目录与命名规则
+- 如需新增目录或调整结构，先更新 `directory-heika.md`
+
+### 2. Next.js 16 规范
+- 严格按照 `docs/nextjs-best-practices.md` 执行
+- 默认使用 Server Components，只有在需要交互时才写 Client Components
+- 选择合适的数据获取模式，保证类型安全
+
+### 3. 代码质量
+- 充分利用 TypeScript 类型，拒绝 `any`
+- 保持 ESLint 通过
+- 组件需可复用、关注点分离
+
+### 4. 文档维护
+- 新功能完成后同步更新 `docs/progress.md`
+- 调整目录或文件放置时更新 `docs/directory-heika.md`
+
+## 重要说明
+
+- **Cache Components 功能保持关闭**
+- 项目运行在 Next.js 16.1.1 App Router 上
+- 默认一律使用 Server Components
